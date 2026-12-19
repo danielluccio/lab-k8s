@@ -1,0 +1,22 @@
+# Service ClusterIP: um IP virtual + nome DNS estável na frente de Pods efêmeros.
+# Nome DNS dentro do cluster: web.lab-01.svc.cluster.local (ou só "web" no mesmo namespace).
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: lab-01
+  labels:
+    app.kubernetes.io/name: web
+    app.kubernetes.io/part-of: lab-k8s
+spec:
+  type: ClusterIP # padrão; só acessível de dentro do cluster
+  # selector: quais Pods recebem tráfego. O controller de EndpointSlices procura
+  # Pods com ESTAS labels E que estejam Ready (readinessProbe ok).
+  # Diferente do Deployment, aqui é um mapa simples (sem matchLabels).
+  selector:
+    app.kubernetes.io/name: web
+  ports:
+    - name: http
+      port: 80          # porta do Service (o que o cliente chama)
+      targetPort: http  # porta do container (por nome ou número)
+      protocol: TCP

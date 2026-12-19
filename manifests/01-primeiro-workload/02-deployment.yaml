@@ -1,0 +1,81 @@
+# Deployment: declara "quero N réplicas deste template de Pod".
+# Deployment -> cria/gerencia ReplicaSet -> ReplicaSet cria/gerencia Pods.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: lab-01
+  labels:
+    app.kubernetes.io/name: web
+    app.kubernetes.io/part-of: lab-k8s
+spec:
+  replicas: 3
+
+  # selector: como o Deployment (e seu ReplicaSet) reconhece "seus" Pods.
+  # - É IMUTÁVEL depois de criado (mudar exige apagar e recriar o Deployment).
+  # - TEM que casar com template.metadata.labels, senão a API rejeita.
+  # - Use só labels estáveis. Nunca coloque versão/tag aqui.
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
+
+  # Como trocar Pods numa atualização (mudança no template).
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1        # até 1 Pod a mais que "replicas" durante o rollout
+      maxUnavailable: 0  # nunca fica abaixo de 3 Pods Ready durante o rollout
+
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: web      # casa com o selector (obrigatório)
+        app.kubernetes.io/part-of: lab-k8s
+        app.kubernetes.io/version: "1.28.0" # pode ter label extra; só não vai no selector
+    spec:
+      # Em Deployments, o único valor aceito é Always.
+      restartPolicy: Always
+      # Tempo entre SIGTERM e SIGKILL quando o Pod é removido (padrão 30s).
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: nginx
+          image: nginx:1.28.0-alpine
+          ports:
+            - containerPort: 80
+              name: http # nome da porta; o Service e as probes podem referenciar "http"
+
+          # requests: o que o SCHEDULER reserva no node para este container.
+          # limits: o teto aplicado pelo kernel (cgroups) em tempo de execução.
+          #   CPU acima do limit -> throttling (fica lento, não morre).
+          #   Memória acima do limit -> OOMKilled (o container é morto e reiniciado).
+          # requests < limits => QoS class "Burstable".
+          # Valores aqui são de LAB (nginx servindo página estática usa poucos MiB).
+          # Em produção você mede o consumo real (kubectl top / métricas) antes de definir.
+          resources:
+            requests:
+              cpu: 50m       # 0,05 de 1 vCPU
+              memory: 32Mi
+            limits:
+              memory: 64Mi   # limite de memória: proteção contra vazamento
+              # sem limit de CPU de propósito: evita throttling; discutido no Bloco 6
+
+          # readinessProbe: "posso receber tráfego?" Se falhar, o Pod sai dos
+          # endpoints do Service, mas NÃO é reiniciado.
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            failureThreshold: 3
+
+          # livenessProbe: "estou travado?" Se falhar failureThreshold vezes seguidas,
+          # o kubelet REINICIA o container. Deve checar só o próprio processo,
+          # nunca dependências externas (banco, outra API).
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
