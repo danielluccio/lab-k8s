@@ -1,0 +1,20 @@
+name: Validar manifests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  kubeconform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Instalar kubeconform
+        run: go install github.com/yannh/kubeconform/cmd/kubeconform@v0.8.0
+      - name: Validar YAMLs contra o schema do Kubernetes
+        # kind/ usa um schema próprio do Kind (não é objeto Kubernetes), então fica de fora.
+        run: ~/go/bin/kubeconform -strict -summary -output pretty manifests/

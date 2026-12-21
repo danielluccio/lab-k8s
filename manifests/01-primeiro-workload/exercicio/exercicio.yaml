@@ -1,0 +1,66 @@
+# Mini-exercício de falha do Módulo 1.
+# Leia o enunciado em modulos/01-lab-local-e-primeiro-workload/README.md
+# antes de abrir este arquivo com lupa. Os comentários aqui NÃO dão a resposta.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lab-01-exercicio
+  labels:
+    app.kubernetes.io/part-of: lab-k8s
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: lab-01-exercicio
+  labels:
+    app.kubernetes.io/name: api
+    app.kubernetes.io/component: server
+    app.kubernetes.io/part-of: lab-k8s
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api
+      app.kubernetes.io/component: server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: api
+        app.kubernetes.io/component: server
+        app.kubernetes.io/part-of: lab-k8s
+    spec:
+      containers:
+        - name: api
+          image: nginx:1.28.0-alpine
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: lab-01-exercicio
+  labels:
+    app.kubernetes.io/name: api
+    app.kubernetes.io/part-of: lab-k8s
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: api
+    app.kubernetes.io/component: backend
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080

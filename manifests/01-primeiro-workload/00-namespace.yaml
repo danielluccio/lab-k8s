@@ -1,0 +1,8 @@
+# Namespace dedicado ao Módulo 1. Tudo do módulo mora aqui, então
+# "kubectl delete namespace lab-01" limpa o módulo inteiro.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lab-01
+  labels:
+    app.kubernetes.io/part-of: lab-k8s

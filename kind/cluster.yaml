@@ -1,0 +1,24 @@
+# Cluster de LAB LOCAL com Kind (Kubernetes IN Docker).
+# Cada "node" é um container Docker rodando kubelet + containerd.
+#
+# Testado com: kind v0.33.0 (imagem padrão kindest/node:v1.37.0).
+# Para fixar a versão do Kubernetes, descomente "image:" nos nodes usando a
+# tag + digest listados nas release notes do kind que você instalou.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: lab
+nodes:
+  # 1 control-plane: roda kube-apiserver, etcd, kube-scheduler e
+  # kube-controller-manager como static Pods (veja /etc/kubernetes/manifests no node).
+  - role: control-plane
+    # image: kindest/node:v1.37.0@sha256:<digest-das-release-notes>
+    extraPortMappings:
+      # Expõe a porta 30080 do node no seu localhost:30080.
+      # Usado no Módulo 1 para acessar um Service do tipo NodePort pelo navegador.
+      # Em produção você NÃO faria isso: usaria LoadBalancer / Ingress / Gateway API.
+      - containerPort: 30080
+        hostPort: 30080
+        protocol: TCP
+  # 2 workers: assim o scheduler tem escolha e você vê Pods espalhados entre nodes.
+  - role: worker
+  - role: worker

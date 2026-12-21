@@ -1,0 +1,21 @@
+# Pod "nu": sem controller por trás. Serve para entender a unidade básica,
+# e para provar que, se ele morrer ou o node sumir, NINGUÉM o recria.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web-solo
+  namespace: lab-01
+  labels:
+    app.kubernetes.io/name: web-solo
+    app.kubernetes.io/part-of: lab-k8s
+spec:
+  # restartPolicy vale para os CONTAINERS dentro do Pod, não para o Pod.
+  # Always (padrão) | OnFailure | Never. O kubelet reinicia o container no
+  # mesmo node, com backoff exponencial (vira CrashLoopBackOff se continuar falhando).
+  restartPolicy: Always
+  containers:
+    - name: nginx
+      image: nginx:1.28.0-alpine # tag fixa; em produção prefira também o digest (@sha256:...)
+      ports:
+        - containerPort: 80
+          name: http
